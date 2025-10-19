@@ -547,10 +547,11 @@ class UniversalModelLoader:
     
     def _load_tokenizer_safe(self, model_path: Union[str, Path]) -> Any:
         """Carrega tokenizer com fallbacks seguros"""
+        model_path_str = str(model_path)
         try:
             # Tentar AutoTokenizer primeiro
             tokenizer = AutoTokenizer.from_pretrained(
-                str(model_path),
+                model_path_str,
                 trust_remote_code=True,
                 use_fast=False
             )
@@ -563,7 +564,7 @@ class UniversalModelLoader:
             try:
                 # Tentar LlamaTokenizer
                 tokenizer = LlamaTokenizer.from_pretrained(
-                    str(model_path),
+                    model_path_str,
                     trust_remote_code=True
                 )
                 logger.info("✅ LlamaTokenizer carregado")

@@ -1881,47 +1881,58 @@ def create_model_with_training():
                     'progress': 85
                 })
                 
+                # Definir gguf_path antes do bloco try
+                gguf_path = str(model_path)
+                final_model_path = gguf_path # Assumir SafeTensors como padrão
+
                 try:
-                    # Usar o conversor interno
                     from safetensors_to_gguf_converter import SafeTensorsToGGUFConverter
                     converter = SafeTensorsToGGUFConverter()
                     
-                    gguf_path = str(model_path) + ".gguf"
+                    gguf_output_path = str(model_path) + ".gguf"
                     
-                    # Converter modelo treinado para GGUF
                     conversion_result = converter.convert_model(
                         input_path=str(model_path),
-                        output_path=gguf_path,
-                        quantization_type="Q4_K_M"  # Quantização balanceada
+                        output_path=gguf_output_path,
+                        quantization_type="Q4_K_M"
                     )
                     
                     if conversion_result.get('success'):
+                        final_model_path = gguf_output_path
                         socketio.emit('model_creation_status', {
-                            'status': f'✅ Modelo GGUF criado: {gguf_path}',
+                            'status': f'✅ Modelo GGUF criado: {final_model_path}',
                             'progress': 95
                         })
                     else:
-                        logger.warning("⚠️ Conversão GGUF falhou, mantendo modelo HF")
-                        gguf_path = str(model_path)
+                        logger.warning("⚠️ Conversão GGUF falhou, mantendo SafeTensors")
+                        # final_model_path já é str(model_path)
+                        socketio.emit('model_creation_status', {
+                            'status': '✅ Modelo mantido em formato SafeTensors original',
+                            'progress': 95
+                        })
                         
                 except Exception as e:
                     logger.warning(f"⚠️ Erro na conversão GGUF: {e}")
-                    gguf_path = str(model_path)
+                    # final_model_path já é str(model_path)
+                    socketio.emit('model_creation_status', {
+                        'status': '✅ Modelo mantido em formato SafeTensors original',
+                        'progress': 95
+                    })
                 
                 # Etapa 5: Finalizar
                 socketio.emit('model_creation_status', {
                     'status': '🎉 Modelo criado e treinado com sucesso!',
                     'progress': 100,
-                    'model_path': gguf_path,
+                    'model_path': final_model_path,
                     'training_samples': len(training_data),
                     'data_sources': len(set(item.get('source', 'unknown') for item in training_data))
                 })
-                
+
                 # Limpar arquivo temporário
                 if os.path.exists(temp_data_path):
                     os.remove(temp_data_path)
-                
-                logger.info(f"✅ Modelo criado e treinado com sucesso: {gguf_path}")
+
+                logger.info(f"✅ Modelo criado e treinado com sucesso: {final_model_path}")
                 
             except Exception as e:
                 logger.error(f"❌ Erro na criação/treinamento: {e}")
