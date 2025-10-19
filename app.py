@@ -629,7 +629,7 @@ def get_quantization_types():
 
 @app.route('/upload_model', methods=['POST'])
 def upload_model():
-    """Upload do modelo"""
+    """Upload do modelo com estrutura de diretório dedicada e ativação imediata"""
     try:
         if 'model' not in request.files:
             return jsonify({'success': False, 'error': 'Nenhum arquivo enviado'}), 400
