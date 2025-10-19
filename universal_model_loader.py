@@ -147,12 +147,31 @@ class UniversalModelLoader:
                 logger.info(f"   - GPU layers: {n_gpu_layers}")
                 
                 # Carregar modelo real
-                model = Llama(
-                    model_path=str(model_path),
-                    n_ctx=n_ctx,
-                    n_gpu_layers=n_gpu_layers,
-                    verbose=verbose
-                )
+                try:
+                    model = Llama(
+                        model_path=str(model_path),
+                        n_ctx=n_ctx,
+                        n_threads=min(os.cpu_count() or 4, 8),
+                        n_gpu_layers=n_gpu_layers,
+                        n_batch=512,
+                        verbose=verbose,
+                        use_mmap=True,
+                        use_mlock=False
+                    )
+                except Exception as e1:
+                    logger.warning(f"⚠️ Tentativa de carregamento GGUF 1 falhou: {e1}")
+                    logger.info("🔄 Tentando carregar GGUF sem GPU...")
+                    # Fallback sem GPU
+                    model = Llama(
+                        model_path=str(model_path),
+                        n_ctx=1024,      # Contexto menor
+                        n_threads=min(os.cpu_count() or 4, 4),
+                        n_gpu_layers=0,  # Sem GPU
+                        n_batch=128,     # Batch muito menor
+                        verbose=verbose,
+                        use_mmap=True,
+                        use_mlock=False
+                    )
                 
                 # Criar tokenizer mock (GGUF já tem tokenizer interno)
                 class GGUFTokenizer:
